@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>本地记事本V1.12</title>
+    <title>本地记事本V1.13</title>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" rel="stylesheet">
 	<script src="https://unpkg.com/@wangeditor/editor@5.1.23/dist/index.js"></script>
 	<link href="https://unpkg.com/@wangeditor/editor@5.1.23/dist/css/style.css" rel="stylesheet">
@@ -2604,9 +2604,10 @@ function exportToImage() {
 			let cUser=localStorage.getItem("userid")||'NotebookDB';
 			dbs.forEach((a,i)=>{ 
 			    console.log(a,i);
-			    if(a.name=='NotebookDB' || a.name==S._sys_db_name) return;
-			    let opt=new Option(a.name,a.name)
-			    opt.selected=(cUser==a.name);
+				var dbname= (typeof a=="string")?a:a.name;
+			    if(dbname=='NotebookDB' || dbname==S._sys_db_name) return;
+			    let opt=new Option(dbname,dbname)
+			    opt.selected=(cUser==dbname);
 			    domDbs.options.add(opt);
 			 })
 			domDbs.onchange=function(e){  
