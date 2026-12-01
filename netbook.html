@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>本地记事本</title>
+    <title>本地记事本V1.0</title>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" rel="stylesheet">
 	<script src="https://unpkg.com/@wangeditor/editor@5.1.23/dist/index.js"></script>
 	<link href="https://unpkg.com/@wangeditor/editor@5.1.23/dist/css/style.css" rel="stylesheet">
@@ -126,7 +126,10 @@ var S=new (function(){
 				// 9. 聚焦 textarea（可选）
 				setTimeout(() => textarea.focus(), 100);
 			};
-
+			// 全局变量
+			this._db={};
+			this._lastDb;
+			this._sys_db_name="_sys_db_name_";
 
 			this.listIndexedDBDatabases=async function () {
 				if (!window.indexedDB) {
@@ -156,10 +159,7 @@ var S=new (function(){
 				}
 			};
 					
-			// 全局变量
-			this._db={};
-			this._lastDb;
-			this._sys_db_name="_sys_db_name_";
+
 
 			// 初始化IndexedDB
 			this.initDB=function (dbName,successCallBack,upgradeCallBack) {
@@ -1363,6 +1363,7 @@ var S=new (function(){
             // 设置默认为查看模式
             editor.disable();
             updateViewMode();
+			addUploadImageServer();
         }
         
         // 更新查看模式样式
@@ -2573,6 +2574,51 @@ function exportToImage() {
  
 		}
 
+	function addUploadImageServer(){
+			editor.getConfig().MENU_CONF.uploadImage.server="https://www.boltp.com/api/v2/upload"
+			editor.getConfig().MENU_CONF.uploadImage.fieldName="file"
+			editor.getConfig().MENU_CONF.uploadImage.headers= {'Accept': 'application/json'}
+			//储存ID（免费用户：2 VIP用户：3  网页端:4） ,expired_at:'2046-09-21 22:22:22'  is_public:0,
+			editor.getConfig().MENU_CONF.uploadImage.meta={storage_id:4, is_public:0,expired_at:new Date(new Date().getTime()+365*24*60*60*1000).format("yyyy-MM-dd")+" 00:00:00"} 
+			//editor.getConfig().MENU_CONF.uploadImage.onSuccess=function(t, e) {  console.log("onSuccess",t, e); }
+			editor.getConfig().MENU_CONF.uploadImage.customInsert=function(res, insertFn) {
+			        // res 为后端返回的原始数据
+			        // 假设后端返回 { code: 200, data: { url: '...' } }
+			      console.log("customInsert",res, insertFn);
+			        if (res.status === "success") {
+			          // insertFn(图片url, alt文本, href链接)
+			          insertFn(res.data.public_url, '', res.data.public_url)
+			        } else {
+			          throw new Error(res.message || '上传失败')
+			        }
+			      }
+			      
+			console.log("图片上传配置完成",editor.getConfig().MENU_CONF.uploadImage);
+			
+		﻿}
+
+		function configDbList(dbs){
+			document.querySelector(".nav-header span").innerHTML="<select id='dbs'><option id='NotebookDB'>默认笔记</option></select>";
+			let domDbs=document.getElementById("dbs");
+			// const dbs = await indexedDB.databases();
+			let cUser=localStorage.getItem("userid")||'NotebookDB';
+			dbs.forEach((a,i)=>{ 
+			    console.log(a,i);
+			    if(a.name=='NotebookDB' || a.name==S._sys_db_name) return;
+			    let opt=new Option(a.name,a.name)
+			    opt.selected=(cUser==a.name);
+			    domDbs.options.add(opt);
+			 })
+			domDbs.onchange=function(e){  
+			console.log(e.currentTarget,e.currentTarget.value); 
+			setUser(e.currentTarget.value);
+			document.location.href="/"
+			}
+			
+			console.log("笔记本列表配置完成",dbs );
+
+		}
+
 		  S.initDB(dbName,(__db)=>{
 			db=__db;
 			init();
@@ -2587,6 +2633,7 @@ function exportToImage() {
 					openNote(lastActiveNoteId);
 				}, 100);
 			}
+			S.listIndexedDBDatabases().then(dbs=>{configDbList(dbs);})
 		},(__db)=>{
 				db=__db;
 				if (!db.objectStoreNames.contains('groups')) {
