@@ -145,7 +145,7 @@ var S=new (function(){
 						let result=[];
 						databases.forEach((db, index) => {
 							console.log(`${index + 1}. 名称: "${db.name}", 版本: ${db.version}`);
-							if(db.name!=_sys_db_name)result.push(db.name);
+							if(db.name!=S._sys_db_name)result.push(db.name);
 						});
 						return result;//databases.map(db => db.name);
 					} catch (error) {
